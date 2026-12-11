@@ -1,0 +1,2 @@
+# Jangan izinkan file database diunduh lewat browser (Apache 2.4).
+Require all denied

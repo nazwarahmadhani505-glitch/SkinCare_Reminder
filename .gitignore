@@ -1,0 +1,9 @@
+# File database SQLite dibuat otomatis saat aplikasi pertama kali dijalankan
+database/*.sqlite
+database/*.sqlite-*
+
+# Berkas sistem / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
