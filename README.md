@@ -11,7 +11,29 @@ aplikasi pertama kali dibuka.
 
 ## 0. Tampilan aplikasi
 
+Dashboard penuh dari atas sampai bawah:
+
 ![Tangkapan layar dashboard SkinCare Reminder](docs/screenshot.png)
+
+Tampilan awal — judul, progres hari ini, dan streak:
+
+![Tampilan awal SkinCare Reminder](docs/tampilan-awal.png)
+
+Checklist Rutinitas Pagi dan Rutinitas Malam:
+
+![Checklist rutinitas SkinCare Reminder](docs/checklist-rutinitas.png)
+
+Kartu Jam pengingat:
+
+![Jam pengingat SkinCare Reminder](docs/jam-pengingat.png)
+
+Riwayat 7 hari terakhir:
+
+![Riwayat 7 hari terakhir SkinCare Reminder](docs/riwayat.png)
+
+Kartu Produk & Kedaluwarsa (pengembangan Tugas 2):
+
+![Produk dan kedaluwarsa SkinCare Reminder](docs/produk-kedaluwarsa.png)
 
 ---
 
@@ -81,6 +103,7 @@ skincare-reminder/
 ├── database/
 │   ├── .htaccess          # menolak akses langsung ke file database
 │   └── skincare.sqlite    # dibuat otomatis (tidak di-commit)
+├── docs/                  # tangkapan layar tampilan aplikasi
 ├── Dockerfile             # opsional, untuk deploy Docker/Railway
 ├── README.md
 └── .gitignore
