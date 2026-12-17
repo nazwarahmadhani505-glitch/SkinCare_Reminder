@@ -1,8 +1,8 @@
 # SkinCare Reminder
 
 Aplikasi web PHP sederhana untuk mencatat rutinitas skincare harian: checklist pagi & malam,
-jadwal perawatan mingguan, pengingat berbasis jam, progres hari ini, dan riwayat 7 hari
-terakhir beserta streak.
+jadwal perawatan mingguan, pengingat berbasis jam, progres hari ini, riwayat 7 hari
+terakhir beserta streak, dan catatan produk beserta tanggal kedaluwarsanya.
 
 Dibuat tanpa framework, tanpa login, dan tanpa cron. Database SQLite dibuat otomatis saat
 aplikasi pertama kali dibuka.
@@ -51,6 +51,12 @@ lalu mencatat apa yang sudah dilakukan.**
    hari berturut-turut.
 8. **Data contoh otomatis** – daftar langkah dan riwayat 6 hari terakhir langsung terisi saat
    pertama dijalankan.
+9. **Catatan produk & tanggal kedaluwarsa** *(pengembangan Tugas 2)* – mencatat nama produk,
+   kategori (Cleanser, Toner, Serum, Moisturizer, Sunscreen, Masker, Lainnya), dan tanggal
+   kedaluwarsa. Daftar terurut dari yang paling dekat kedaluwarsa, dengan status **Kedaluwarsa**
+   (sudah lewat), **Segera kedaluwarsa** (≤ 30 hari lagi), atau **Aman** (> 30 hari), lengkap
+   dengan sisa hari. Produk bisa ditambah dan dihapus lewat AJAX tanpa reload; tiga produk
+   contoh terisi otomatis bila tabel masih kosong.
 
 Tidak ada fitur di luar itu: tanpa artikel, rekomendasi produk, analisis kulit, atau login.
 
@@ -64,13 +70,14 @@ skincare-reminder/
 ├── api/
 │   ├── toggle.php         # centang/batal centang langkah
 │   ├── settings.php       # simpan jam pengingat
+│   ├── products.php       # tambah/hapus catatan produk & kedaluwarsa (Tugas 2)
 │   └── history.php        # data riwayat 7 hari (JSON)
 ├── includes/
 │   ├── db.php             # koneksi PDO + pembuatan tabel + seeding
 │   └── functions.php      # fungsi bantu (tanggal, progres, riwayat, validasi)
 ├── assets/
 │   ├── css/style.css
-│   └── js/app.js          # checklist, pengingat, notifikasi
+│   └── js/app.js          # checklist, pengingat, notifikasi, produk
 ├── database/
 │   ├── .htaccess          # menolak akses langsung ke file database
 │   └── skincare.sqlite    # dibuat otomatis (tidak di-commit)
@@ -244,7 +251,8 @@ kampus). Cukup upload seluruh folder ke `public_html`/`htdocs`.
 - Semua query memakai **prepared statements PDO** (tidak ada string SQL yang disisipi input).
 - Semua output di-escape dengan `htmlspecialchars` melalui helper `e()`.
 - Input divalidasi: `step_id` harus integer dan langkah harus berlaku hari itu; jam harus
-  format `HH:MM` 24 jam; interval 1–12 jam; status pengingat ulang hanya 0/1.
+  format `HH:MM` 24 jam; interval 1–12 jam; status pengingat ulang hanya 0/1; nama produk wajib dan maksimal
+  80 karakter, kategori produk dari daftar tetap, tanggal kedaluwarsa harus tanggal valid.
 - Endpoint hanya menerima metode yang sesuai (POST untuk tulis, GET untuk riwayat).
 - Pesan error internal tidak dikirim ke browser (dicatat ke log server).
 - `database/.htaccess` menolak akses langsung ke file SQLite pada Apache.
@@ -283,3 +291,17 @@ kampus). Cukup upload seluruh folder ke `public_html`/`htdocs`.
 | Notifikasi tidak muncul | Izin diblokir atau halaman bukan `localhost`/HTTPS. Banner tetap bekerja. |
 | Pengingat tidak berbunyi tepat waktu | Halaman harus terbuka dan jam pengingat harus sama dengan jam perangkat. Pengingat dicek tiap 20 detik. |
 | Data ingin direset | Hapus `database/skincare.sqlite`, lalu muat ulang halaman. |
+
+---
+
+## 12. Pengembangan Tugas 2
+
+Pada Tugas 2 (UTS), aplikasi dilanjutkan dengan satu fitur baru: **catatan produk skincare
+dan tanggal kedaluwarsa** (kartu *Produk & Kedaluwarsa* di bawah Riwayat). Fitur ini memakai
+tabel baru `products` yang dibuat dengan `CREATE TABLE IF NOT EXISTS`, sehingga database lama
+di server otomatis mendapat tabel baru tanpa kehilangan data checklist, pengaturan, dan
+riwayat yang sudah tersimpan. Endpoint `api/products.php` menerima POST JSON
+`{action: "tambah", nama, kategori, tanggal_kedaluwarsa}` dan `{action: "hapus", id}`,
+mengembalikan daftar produk terbaru beserta status kedaluwarsanya, dan menolak input tidak
+valid dengan HTTP 422. Selain fitur baru ini, Tugas 2 juga menguji aturan interval pengingat
+ulang sunscreen (1–12 jam) dengan Boundary Value Analysis pada batas atas 12 jam.

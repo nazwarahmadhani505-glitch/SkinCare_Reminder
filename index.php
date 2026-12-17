@@ -19,6 +19,7 @@ $progres      = progress_tanggal($pdo, $tanggal);
 $riwayat      = riwayat_hari($pdo, 7);
 $streak       = hitung_streak($riwayat);
 $settings     = get_settings($pdo);
+$products     = daftar_produk($pdo);
 
 // Data yang dikirim ke JavaScript (pengingat & update checklist tanpa reload).
 $appData = [
@@ -269,6 +270,59 @@ function hitung_kategori(array $steps, array $logs): array
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <section class="card products" aria-labelledby="judul-produk">
+            <div class="card-head">
+                <div>
+                    <h2 id="judul-produk">Produk &amp; Kedaluwarsa</h2>
+                    <p class="card-sub">Catat produk skincare dan tanggal kedaluwarsanya agar tidak terpakai setelah lewat masa pakai.</p>
+                </div>
+                <span class="count" data-product-count><?= count($products) ?> produk</span>
+            </div>
+
+            <form id="product-form" class="product-form" novalidate>
+                <label class="field">
+                    <span>Nama produk</span>
+                    <input type="text" id="prod-nama" maxlength="80" placeholder="Mis. Serum Vitamin C" required>
+                </label>
+                <label class="field">
+                    <span>Kategori</span>
+                    <select id="prod-kategori" required>
+                        <?php foreach (KATEGORI_PRODUK as $kategoriProduk): ?>
+                            <option value="<?= e($kategoriProduk) ?>"><?= e($kategoriProduk) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Tanggal kedaluwarsa</span>
+                    <input type="date" id="prod-tanggal" required>
+                </label>
+                <button type="submit" class="btn btn-primary">Tambah produk</button>
+            </form>
+
+            <p class="status" data-product-status role="status"></p>
+
+            <div class="product-list" id="product-list">
+                <?php if (!$products): ?>
+                    <p class="muted small" data-product-empty>Belum ada produk yang dicatat.</p>
+                <?php endif; ?>
+                <?php foreach ($products as $produk): ?>
+                    <div class="product-item" data-product-row="<?= (int) $produk['id'] ?>">
+                        <div class="product-info">
+                            <span class="product-name"><?= e($produk['nama']) ?></span>
+                            <span class="muted small">
+                                <?= e($produk['kategori']) ?> &middot; kedaluwarsa <?= e($produk['label_tanggal']) ?>
+                                &middot; <?= e($produk['teks_sisa']) ?>
+                            </span>
+                        </div>
+                        <span class="pill pill-<?= e($produk['status']) ?>"><?= e($produk['label_status']) ?></span>
+                        <button type="button" class="btn btn-ghost btn-delete" data-delete-product="<?= (int) $produk['id'] ?>">
+                            Hapus
+                        </button>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </section>
 
