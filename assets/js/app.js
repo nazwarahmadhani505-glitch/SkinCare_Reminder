@@ -342,6 +342,133 @@
         });
     }
 
+    /* ------------- Produk & kedaluwarsa (pengembangan Tugas 2) ------------ */
+
+    var productForm = document.getElementById('product-form');
+    var productList = document.getElementById('product-list');
+    var productStatusEl = document.querySelector('[data-product-status]');
+
+    function tampilkanStatusProduk(pesan, error) {
+        if (!productStatusEl) {
+            return;
+        }
+        productStatusEl.textContent = pesan;
+        productStatusEl.classList.toggle('is-error', Boolean(error));
+    }
+
+    function renderProduk(products) {
+        if (!productList) {
+            return;
+        }
+        productList.textContent = '';
+
+        var hitungEl = document.querySelector('[data-product-count]');
+        if (hitungEl) {
+            hitungEl.textContent = products.length + ' produk';
+        }
+
+        if (!products.length) {
+            var kosong = document.createElement('p');
+            kosong.className = 'muted small';
+            kosong.textContent = 'Belum ada produk yang dicatat.';
+            productList.appendChild(kosong);
+            return;
+        }
+
+        products.forEach(function (produk) {
+            var item = document.createElement('div');
+            item.className = 'product-item';
+            item.dataset.productRow = String(produk.id);
+
+            var info = document.createElement('div');
+            info.className = 'product-info';
+
+            var nama = document.createElement('span');
+            nama.className = 'product-name';
+            nama.textContent = produk.nama;
+
+            var detail = document.createElement('span');
+            detail.className = 'muted small';
+            detail.textContent = produk.kategori + ' · kedaluwarsa ' + produk.label_tanggal +
+                ' · ' + produk.teks_sisa;
+
+            info.appendChild(nama);
+            info.appendChild(detail);
+
+            var badge = document.createElement('span');
+            badge.className = 'pill pill-' + produk.status;
+            badge.textContent = produk.label_status;
+
+            var hapus = document.createElement('button');
+            hapus.type = 'button';
+            hapus.className = 'btn btn-ghost btn-delete';
+            hapus.dataset.deleteProduct = String(produk.id);
+            hapus.textContent = 'Hapus';
+
+            item.appendChild(info);
+            item.appendChild(badge);
+            item.appendChild(hapus);
+            productList.appendChild(item);
+        });
+    }
+
+    if (productForm) {
+        productForm.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+
+            var payload = {
+                action: 'tambah',
+                nama: document.getElementById('prod-nama').value,
+                kategori: document.getElementById('prod-kategori').value,
+                tanggal_kedaluwarsa: document.getElementById('prod-tanggal').value
+            };
+
+            var tombol = productForm.querySelector('button[type="submit"]');
+            if (tombol) {
+                tombol.disabled = true;
+            }
+
+            kirimPost('api/products.php', payload)
+                .then(function (data) {
+                    renderProduk(data.products || []);
+                    productForm.reset();
+                    tampilkanStatusProduk('Produk ditambahkan.', false);
+                })
+                .catch(function (err) {
+                    tampilkanStatusProduk(err.message, true);
+                })
+                .finally(function () {
+                    if (tombol) {
+                        tombol.disabled = false;
+                    }
+                });
+        });
+    }
+
+    if (productList) {
+        productList.addEventListener('click', function (ev) {
+            if (!(ev.target instanceof Element)) {
+                return;
+            }
+            var tombol = ev.target.closest('[data-delete-product]');
+            if (!tombol) {
+                return;
+            }
+
+            tombol.disabled = true;
+            kirimPost('api/products.php', {
+                action: 'hapus',
+                id: Number(tombol.dataset.deleteProduct)
+            }).then(function (data) {
+                renderProduk(data.products || []);
+                tampilkanStatusProduk('Produk dihapus.', false);
+            }).catch(function (err) {
+                tampilkanStatusProduk(err.message, true);
+                tombol.disabled = false;
+            });
+        });
+    }
+
     /* ------------------------ Izin notifikasi browser --------------------- */
 
     var btnNotif = document.getElementById('btn-notif');
