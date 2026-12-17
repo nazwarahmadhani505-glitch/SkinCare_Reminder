@@ -89,6 +89,21 @@ function buat_tabel(PDO $pdo): void
             value TEXT NOT NULL
         )"
     );
+
+    // Pengembangan Tugas 2: catatan produk & tanggal kedaluwarsa.
+    // CREATE TABLE IF NOT EXISTS membuat database lama otomatis mendapat
+    // tabel baru ini tanpa kehilangan data yang sudah tersimpan.
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS products (
+            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+            nama                TEXT NOT NULL,
+            kategori            TEXT NOT NULL,
+            tanggal_kedaluwarsa TEXT NOT NULL,
+            created_at          TEXT NOT NULL DEFAULT (datetime('now'))
+        )"
+    );
+
+    $pdo->exec('CREATE INDEX IF NOT EXISTS idx_products_kedaluwarsa ON products (tanggal_kedaluwarsa)');
 }
 
 /**
@@ -109,6 +124,10 @@ function isi_data_contoh(PDO $pdo): void
     ] as $key => $value) {
         $simpanSetting->execute([$key, $value]);
     }
+
+    // Produk contoh (Tugas 2) diisi terpisah agar database lama yang
+    // langkahnya sudah terisi tetap mendapat data contoh produk.
+    isi_produk_contoh($pdo);
 
     // Daftar langkah hanya diisi sekali, saat tabel masih kosong.
     $jumlahStep = (int) $pdo->query('SELECT COUNT(*) FROM steps')->fetchColumn();
@@ -206,5 +225,34 @@ function isi_riwayat_contoh(PDO $pdo): void
                 $insert->execute([(int) $step['id'], $tanggal, $waktu]);
             }
         }
+    }
+}
+
+/**
+ * Produk contoh untuk fitur catatan produk & tanggal kedaluwarsa (Tugas 2).
+ * Hanya diisi bila tabel products masih kosong. Tanggal dibuat relatif
+ * terhadap hari ini agar contoh statusnya selalu terlihat: satu sudah
+ * kedaluwarsa, satu segera kedaluwarsa (<= 30 hari), dan satu masih aman.
+ */
+function isi_produk_contoh(PDO $pdo): void
+{
+    $jumlah = (int) $pdo->query('SELECT COUNT(*) FROM products')->fetchColumn();
+
+    if ($jumlah > 0) {
+        return;
+    }
+
+    $contoh = [
+        ['Toner contoh', 'Toner', date('Y-m-d', strtotime('-5 day'))],
+        ['Sunscreen SPF 50 contoh', 'Sunscreen', date('Y-m-d', strtotime('+14 day'))],
+        ['Moisturizer contoh', 'Moisturizer', date('Y-m-d', strtotime('+180 day'))],
+    ];
+
+    $insert = $pdo->prepare(
+        'INSERT INTO products (nama, kategori, tanggal_kedaluwarsa) VALUES (?, ?, ?)'
+    );
+
+    foreach ($contoh as $produk) {
+        $insert->execute($produk);
     }
 }

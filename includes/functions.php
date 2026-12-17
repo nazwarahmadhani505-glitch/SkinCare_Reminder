@@ -368,3 +368,138 @@ function simpan_settings(PDO $pdo, array $data): array
 
     return get_settings($pdo);
 }
+
+/* ==========================================================================
+   Pengembangan Tugas 2: catatan produk & tanggal kedaluwarsa
+   ========================================================================== */
+
+/** Kategori produk yang boleh dipilih. */
+const KATEGORI_PRODUK = [
+    'Cleanser', 'Toner', 'Serum', 'Moisturizer', 'Sunscreen', 'Masker', 'Lainnya',
+];
+
+/**
+ * Status kedaluwarsa sebuah tanggal terhadap hari ini.
+ * Mengembalikan status ('kedaluwarsa'|'segera'|'aman'), label tampil,
+ * dan sisa hari (negatif bila sudah lewat).
+ */
+function status_produk(string $tanggalKedaluwarsa): array
+{
+    $hariIni = new DateTimeImmutable(date('Y-m-d'));
+    $target  = new DateTimeImmutable($tanggalKedaluwarsa);
+    $sisa    = (int) $hariIni->diff($target)->format('%r%a');
+
+    if ($sisa < 0) {
+        return ['status' => 'kedaluwarsa', 'label' => 'Kedaluwarsa', 'sisa_hari' => $sisa];
+    }
+
+    if ($sisa <= 30) {
+        return ['status' => 'segera', 'label' => 'Segera kedaluwarsa', 'sisa_hari' => $sisa];
+    }
+
+    return ['status' => 'aman', 'label' => 'Aman', 'sisa_hari' => $sisa];
+}
+
+/** Teks sisa hari yang ramah dibaca, misalnya "14 hari lagi" atau "lewat 5 hari". */
+function teks_sisa_hari(int $sisaHari): string
+{
+    if ($sisaHari < 0) {
+        return 'lewat ' . abs($sisaHari) . ' hari';
+    }
+
+    if ($sisaHari === 0) {
+        return 'kedaluwarsa hari ini';
+    }
+
+    return $sisaHari . ' hari lagi';
+}
+
+/**
+ * Semua produk terurut tanggal kedaluwarsa terdekat, dilengkapi status,
+ * sisa hari, dan label tanggal berbahasa Indonesia.
+ */
+function daftar_produk(PDO $pdo): array
+{
+    $baris = $pdo->query(
+        'SELECT id, nama, kategori, tanggal_kedaluwarsa, created_at
+         FROM products
+         ORDER BY tanggal_kedaluwarsa ASC, id ASC'
+    )->fetchAll();
+
+    return array_map(static function (array $produk): array {
+        $status = status_produk((string) $produk['tanggal_kedaluwarsa']);
+
+        return [
+            'id'                  => (int) $produk['id'],
+            'nama'                => $produk['nama'],
+            'kategori'            => $produk['kategori'],
+            'tanggal_kedaluwarsa' => $produk['tanggal_kedaluwarsa'],
+            'label_tanggal'       => label_tanggal_lengkap((string) $produk['tanggal_kedaluwarsa']),
+            'status'              => $status['status'],
+            'label_status'        => $status['label'],
+            'sisa_hari'           => $status['sisa_hari'],
+            'teks_sisa'           => teks_sisa_hari($status['sisa_hari']),
+            'created_at'          => $produk['created_at'],
+        ];
+    }, $baris);
+}
+
+/**
+ * Menambah produk setelah divalidasi. Mengembalikan daftar produk terbaru.
+ *
+ * @throws InvalidArgumentException bila input tidak valid.
+ */
+function tambah_produk(PDO $pdo, array $data): array
+{
+    $nama     = trim((string) ($data['nama'] ?? ''));
+    $kategori = trim((string) ($data['kategori'] ?? ''));
+    $tanggal  = trim((string) ($data['tanggal_kedaluwarsa'] ?? ''));
+
+    if ($nama === '') {
+        throw new InvalidArgumentException('Nama produk wajib diisi.');
+    }
+
+    $panjang = function_exists('mb_strlen') ? mb_strlen($nama) : strlen($nama);
+    if ($panjang > 80) {
+        throw new InvalidArgumentException('Nama produk maksimal 80 karakter.');
+    }
+
+    if (!in_array($kategori, KATEGORI_PRODUK, true)) {
+        throw new InvalidArgumentException('Kategori produk tidak valid.');
+    }
+
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+    if ($parsed === false || $parsed->format('Y-m-d') !== $tanggal) {
+        throw new InvalidArgumentException('Tanggal kedaluwarsa wajib diisi dengan tanggal yang valid.');
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO products (nama, kategori, tanggal_kedaluwarsa) VALUES (?, ?, ?)'
+    );
+    $stmt->execute([$nama, $kategori, $tanggal]);
+
+    return daftar_produk($pdo);
+}
+
+/**
+ * Menghapus produk berdasarkan id. Mengembalikan daftar produk terbaru.
+ *
+ * @throws InvalidArgumentException bila produk tidak ditemukan.
+ */
+function hapus_produk(PDO $pdo, $id): array
+{
+    $idValid = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+    if ($idValid === false) {
+        throw new InvalidArgumentException('Produk tidak ditemukan.');
+    }
+
+    $stmt = $pdo->prepare('DELETE FROM products WHERE id = ?');
+    $stmt->execute([$idValid]);
+
+    if ($stmt->rowCount() === 0) {
+        throw new InvalidArgumentException('Produk tidak ditemukan.');
+    }
+
+    return daftar_produk($pdo);
+}
