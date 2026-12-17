@@ -286,6 +286,8 @@ kampus). Cukup upload seluruh folder ke `public_html`/`htdocs`.
 
 ## 10. Catatan penggunaan LLM
 
+Salinan sesi chat LLM untuk Tugas 2/UTS tersedia di [SESI_CHAT_LLM.md](SESI_CHAT_LLM.md).
+
 - Kode dan README ini disusun dengan bantuan LLM (asisten coding), lalu **diperiksa dan
   dijalankan secara manual** oleh penulis.
 - Verifikasi yang sudah dilakukan: `php -l` untuk semua file PHP, menjalankan
